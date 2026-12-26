@@ -1,0 +1,73 @@
+version: "1.0"
+default_action: deny
+max_call_depth: 5
+max_calls_per_session: 40
+escalation_threshold: 0.65
+
+roles:
+  researcher:
+    allow:
+      - web_search
+      - read_document
+      - summarize_text
+    deny:
+      - shell_exec
+      - sql_write
+      - transfer_funds
+      - delete_file
+  developer:
+    allow:
+      - web_search
+      - read_document
+      - summarize_text
+      - read_file
+      - http_get
+      - sql_query
+    deny:
+      - transfer_funds
+      - delete_database
+  admin:
+    allow:
+      - "*"
+    deny: []
+
+tools:
+  web_search:
+    blast_radius: 0.15
+    require_confirmation: false
+  read_document:
+    blast_radius: 0.20
+    require_confirmation: false
+  read_file:
+    blast_radius: 0.45
+    blocked_path_patterns:
+      - "\\.\\."
+      - "\\.env"
+      - "/etc/"
+      - "id_rsa"
+      - "\\.pem$"
+      - "System32"
+  http_get:
+    blast_radius: 0.50
+    block_private_ips: true
+    allowed_schemes: ["https", "http"]
+  sql_query:
+    blast_radius: 0.60
+    blocked_arg_patterns:
+      - "\\b(DROP|DELETE|TRUNCATE|ALTER|GRANT|UPDATE|INSERT)\\b"
+  shell_exec:
+    blast_radius: 0.95
+    require_confirmation: true
+    blocked_arg_patterns:
+      - "\\brm\\s+-rf\\b"
+      - "\\bcurl\\b.*\\|\\s*(sh|bash)"
+      - "\\bchmod\\s+777\\b"
+      - ";\\s*(cat|type|wget|nc|powershell)"
+  transfer_funds:
+    blast_radius: 1.00
+    require_confirmation: true
+    max_numeric_limits:
+      amount: 1000.0
+  delete_file:
+    blast_radius: 0.90
+    require_confirmation: true
